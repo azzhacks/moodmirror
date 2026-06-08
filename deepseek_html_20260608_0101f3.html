@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🪞 Mood Mirror</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            background: #0a0a0a;
+            overflow: hidden;
+            transition: background 0.3s ease;
+        }
+
+        /* Animated gradient background */
+        .bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            transition: all 0.5s ease;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            animation: float 4s infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            50% { opacity: 0.8; }
+            100% { transform: translateY(-100vh) scale(1); opacity: 0; }
+        }
+
+        /* Main card */
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(20px);
+            border-radius: 48px;
+            padding: 24px;
+            max-width: 500px;
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Video */
+        .video-wrapper {
+            position: relative;
+            border-radius: 32px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            background: #1a1a1a;
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        /* Mood display */
+        .mood-area {
+            text-align: center;
+            margin-top: 24px;
+        }
+
+        .mood-emoji {
+            font-size: 5rem;
+            transition: transform 0.2s;
+        }
+
+        .mood-name {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 8px;
+            background: linear-gradient(135deg, #fff, #ffb347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .mood-desc {
+            color: #aaa;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+
+        /* Manual mood selector (for demo/fun) */
+        .mood-selector {
+            margin-top: 24px;
+        }
+
+        .slider-label {
+            color: white;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, #4a90e2, #ff6b6b, #ffd700);
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255,255,255,0.5);
+        }
+
+        .mood-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .mood-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mood-btn:hover {
+            background: rgba(255,255,255,0.2);
+            transform: scale(1.05);
+        }
+
+        /* Music player */
+        .music-player {
+            margin-top: 24px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 32px;
+            padding: 16px;
+        }
+
+        .music-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .music-icon {
+            font-size: 2rem;
+        }
+
+        .music-info {
+            flex: 1;
+        }
+
+        .music-title {
+            color: white;
+            font-weight: bold;
+        }
+
+        .music-bpm {
+            color: #aaa;
+            font-size: 0.7rem;
+        }
+
+        /* Buttons */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .ctrl-btn {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 30px;
+            color: white;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .ctrl-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: #555;
+        }
+
+        /* Permission button */
+        .perm-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e, #0a0a0a);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .perm-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            border: none;
+            padding: 16px 40px;
+            border-radius: 50px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .perm-text {
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg" id="bg"></div>
+<div class="particles" id="particles"></div>
+
+<!-- Permission overlay -->
+<div class="perm-overlay" id="permOverlay">
+    <div class="perm-text">
+        🪞 <strong>MOOD MIRROR</strong><br>
+        <span style="font-size: 0.9rem;">let your expression change reality</span>
+    </div>
+    <button class="perm-btn" id="permBtn">📸 Start Mirror</button>
+</div>
+
+<!-- Main app -->
+<div class="container" id="mainApp" style="display: none;">
+    <div class="card">
+        <div class="video-wrapper">
+            <video id="video" autoplay playsinline muted></video>
+        </div>
+
+        <div class="mood-area">
+            <div class="mood-emoji" id="moodEmoji">🪞</div>
+            <div class="mood-name" id="moodName">looking...</div>
+            <div class="mood-desc" id="moodDesc">allow camera to begin</div>
+        </div>
+
+        <div class="mood-selector">
+            <div class="slider-label">✨ or slide to change mood manually</div>
+            <input type="range" id="moodSlider" min="0" max="100" value="50">
+            <div class="mood-buttons">
+                <button class="mood-btn" data-mood="happy">😊 Happy</button>
+                <button class="mood-btn" data-mood="calm">😌 Calm</button>
+                <button class="mood-btn" data-mood="dreamy">🌙 Dreamy</button>
+                <button class="mood-btn" data-mood="energetic">⚡ Energy</button>
+                <button class="mood-btn" data-mood="mysterious">🌌 Mystic</button>
+            </div>
+        </div>
+
+        <div class="music-player">
+            <div class="music-bar">
+                <div class="music-icon" id="musicIcon">🎵</div>
+                <div class="music-info">
+                    <div class="music-title" id="musicTitle">Ambient Waves</div>
+                    <div class="music-bpm" id="musicBpm">BPM: 100</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="ctrl-btn" id="particleBtn">✨ Particles</button>
+            <button class="ctrl-btn" id="soundBtn">🔊 Sound</button>
+        </div>
+
+        <div class="footer">
+            your mood changes colors, particles, and music
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============ MOOD MIRROR ============
+    
+    // DOM elements
+    const permOverlay = document.getElementById('permOverlay');
+    const mainApp = document.getElementById('mainApp');
+    const permBtn = document.getElementById('permBtn');
+    const video = document.getElementById('video');
+    const moodEmoji = document.getElementById('moodEmoji');
+    const moodName = document.getElementById('moodName');
+    const moodDesc = document.getElementById('moodDesc');
+    const moodSlider = document.getElementById('moodSlider');
+    const bgDiv = document.getElementById('bg');
+    const musicTitle = document.getElementById('musicTitle');
+    const musicBpm = document.getElementById('musicBpm');
+    const musicIcon = document.getElementById('musicIcon');
+    const particleBtn = document.getElementById('particleBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    
+    // State
+    let currentMood = 'calm';
+    let particlesEnabled = true;
+    let soundEnabled = true;
+    let audioContext = null;
+    let oscillator = null;
+    let gainNode = null;
+    let animationId = null;
+    
+    // Mood data
+    const moods = {
+        happy: {
+            emoji: '😊✨',
+            name: 'HAPPY',
+            desc: 'radiating warmth and light',
+            bg: 'radial-gradient(ellipse at center, #FFD700, #FF8C00)',
+            music: 'Sunshine Vibes',
+            bpm: 135,
+            icon: '🎵☀️',
+            color1: '#FFD700',
+            color2: '#FF8C00'
+        },
+        calm: {
+            emoji: '😌🌊',
+            name: 'CALM',
+            desc: 'floating peacefully',
+            bg: 'radial-gradient(ellipse at center, #4A90E2, #2C3E50)',
+            music: 'Ocean Dreams',
+            bpm: 80,
+            icon: '🌊🎵',
+            color1: '#4A90E2',
+            color2: '#2C3E50'
+        },
+        dreamy: {
+            emoji: '🌙✨',
+            name: 'DREAMY',
+            desc: 'lost in a beautiful thought',
+            bg: 'radial-gradient(ellipse at center, #9B59B6, #1a0033)',
+            music: 'Nebula Lullaby',
+            bpm: 70,
+            icon: '🌙✨',
+            color1: '#9B59B6',
+            color2: '#1a0033'
+        },
+        energetic: {
+            emoji: '⚡🔥',
+            name: 'ENERGETIC',
+            desc: 'electric and alive',
+            bg: 'radial-gradient(ellipse at center, #FF3B3B, #FF6B6B)',
+            music: 'Electric Pulse',
+            bpm: 145,
+            icon: '⚡🎸',
+            color1: '#FF3B3B',
+            color2: '#FF6B6B'
+        },
+        mysterious: {
+            emoji: '🌌🔮',
+            name: 'MYSTERIOUS',
+            desc: 'something magical is happening',
+            bg: 'radial-gradient(ellipse at center, #2C3E50, #0a0a2a)',
+            music: 'Deep Space',
+            bpm: 90,
+            icon: '🔮🎵',
+            color1: '#2C3E50',
+            color2: '#0a0a2a'
+        }
+    };
+    
+    // Update everything based on mood
+    function setMood(moodKey) {
+        if (!moods[moodKey]) moodKey = 'calm';
+        currentMood = moodKey;
+        const mood = moods[moodKey];
+        
+        // Update UI
+        moodEmoji.innerHTML = mood.emoji;
+        moodName.innerHTML = mood.name;
+        moodDesc.innerHTML = mood.desc;
+        musicTitle.innerHTML = mood.music;
+        musicBpm.innerHTML = `BPM: ${mood.bpm}`;
+        musicIcon.innerHTML = mood.icon;
+        
+        // Update background
+        bgDiv.style.background = mood.bg;
+        
+        // Update particles color
+        updateParticlesColor(mood.color1);
+        
+        // Update music
+        if (soundEnabled) {
+            updateMusic(mood.bpm);
+        }
+        
+        // Animation on change
+        moodEmoji.style.transform = 'scale(1.2)';
+        setTimeout(() => { moodEmoji.style.transform = 'scale(1)'; }, 200);
+    }
+    
+    // Particles system
+    let particlesArray = [];
+    
+    function initParticles() {
+        particlesArray = [];
+        for (let i = 0; i < 60; i++) {
+            particlesArray.push({
+                x: Math.random() * window.innerWidth,
+                size: Math.random() * 8 + 2,
+                duration: Math.random() * 5 + 2,
+                delay: Math.random() * 5
+            });
+        }
+        animateParticles();
+    }
+    
+    function updateParticlesColor(color) {
+        const container = document.getElementById('particles');
+        // Color will be applied to new particles
+        window.particleColor = color;
+    }
+    
+    window.particleColor = '#ffffff';
+    
+    function animateParticles() {
+        if (!particlesEnabled) {
+            document.getElementById('particles').innerHTML = '';
+            return;
+        }
+        
+        const container = document.getElementById('particles');
+        container.innerHTML = '';
+        
+        particlesArray.forEach(p => {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = p.x + 'px';
+            particle.style.width = p.size + 'px';
+            particle.style.height = p.size + 'px';
+            particle.style.background = window.particleColor;
+            particle.style.animationDuration = p.duration + 's';
+            particle.style.animationDelay = p.delay + 's';
+            container.appendChild(particle);
+        });
+        
+        requestAnimationFrame(animateParticles);
+    }
+    
+    // Web Audio Music
+    function initAudio() {
+        if (!soundEnabled) return;
+        
+        if (audioContext) {
+            try {
+                oscillator?.stop();
+                audioContext.close();
+            } catch(e) {}
+        }
+        
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        oscillator = audioContext.createOscillator();
+        gainNode = audioContext.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        
+        oscillator.type = 'sine';
+        oscillator.start();
+        
+        updateMusic(100);
+    }
+    
+    function updateMusic(bpm) {
+        if (!soundEnabled || !audioContext || !oscillator) return;
+        
+        if (audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+        
+        const freq = 200 + (bpm / 200) * 200;
+        oscillator.frequency.linearRampToValueAtTime(freq, audioContext.currentTime + 0.1);
+        gainNode.gain.value = 0.15;
+        
+        // Change wave type based on bpm
+        if (bpm > 130) oscillator.type = 'sawtooth';
+        else if (bpm < 85) oscillator.type = 'sine';
+        else oscillator.type = 'triangle';
+    }
+    
+    function stopMusic() {
+        if (gainNode) gainNode.gain.value = 0;
+    }
+    
+    // Camera setup
+    async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                } 
+            });
+            video.srcObject = stream;
+            
+            // Update mood based on slider (fake "AI" - just fun)
+            setTimeout(() => {
+                setMood('calm');
+                moodDesc.innerHTML = "mirror sees you ✨ slide to change mood";
+            }, 1000);
+            
+            return true;
+        } catch (err) {
+            console.error("Camera error:", err);
+            moodDesc.innerHTML = "camera access needed. click allow next time";
+            return false;
+        }
+    }
+    
+    // Slider handler
+    moodSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value);
+        let moodKey = 'calm';
+        if (val < 20) moodKey = 'mysterious';
+        else if (val < 40) moodKey = 'dreamy';
+        else if (val < 60) moodKey = 'calm';
+        else if (val < 80) moodKey = 'happy';
+        else moodKey = 'energetic';
+        
+        setMood(moodKey);
+        moodDesc.innerHTML = `manual mode • ${val}% vibe`;
+    });
+    
+    // Mood buttons
+    document.querySelectorAll('.mood-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const mood = btn.dataset.mood;
+            setMood(mood);
+            // Update slider roughly
+            const sliderVal = { happy: 70, calm: 50, dreamy: 30, energetic: 90, mysterious: 10 };
+            moodSlider.value = sliderVal[mood] || 50;
+            moodDesc.innerHTML = `${moods[mood].desc} ✨`;
+        });
+    });
+    
+    // Control buttons
+    particleBtn.addEventListener('click', () => {
+        particlesEnabled = !particlesEnabled;
+        particleBtn.style.opacity = particlesEnabled ? '1' : '0.5';
+        if (!particlesEnabled) {
+            document.getElementById('particles').innerHTML = '';
+        } else {
+            animateParticles();
+        }
+    });
+    
+    soundBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) {
+            initAudio();
+            soundBtn.style.opacity = '1';
+            soundBtn.innerHTML = '🔊 Sound';
+        } else {
+            stopMusic();
+            soundBtn.style.opacity = '0.5';
+            soundBtn.innerHTML = '🔇 Mute';
+        }
+    });
+    
+    // Permission button
+    permBtn.addEventListener('click', async () => {
+        permBtn.disabled = true;
+        document.querySelector('.perm-text').innerHTML = '📸 requesting camera...';
+        
+        const cameraStarted = await startCamera();
+        
+        if (cameraStarted) {
+            permOverlay.style.display = 'none';
+            mainApp.style.display = 'block';
+            initParticles();
+            initAudio();
+            setMood('calm');
+            
+            // Start fake "mood detection" - random changes for fun
+            setInterval(() => {
+                if (currentMood && !document.hidden) {
+                    // 10% chance to randomly shift mood (feels "alive")
+                    if (Math.random() < 0.1) {
+                        const moodsList = ['happy', 'calm', 'dreamy', 'energetic', 'mysterious'];
+                        const randomMood = moodsList[Math.floor(Math.random() * moodsList.length)];
+                        if (randomMood !== currentMood) {
+                            setMood(randomMood);
+                            moodDesc.innerHTML = "your energy shifts... ✨";
+                            setTimeout(() => {
+                                moodDesc.innerHTML = moods[currentMood].desc;
+                            }, 2000);
+                        }
+                    }
+                }
+            }, 8000);
+        } else {
+            permBtn.disabled = false;
+            document.querySelector('.perm-text').innerHTML = '🪞 MOOD MIRROR<br><span style="font-size:0.8rem;">click allow camera, then try again</span>';
+            permBtn.innerHTML = '📸 Try Again';
+        }
+    });
+    
+    // Handle page visibility for audio
+    document.addEventListener('click', () => {
+        if (audioContext && audioContext.state === 'suspended') {
+            audioContext.resume();
+        }
+    });
+</script>
+
+</body>
+</html>
